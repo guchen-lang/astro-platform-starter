@@ -1,19 +1,684 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import Markdown from '../components/Markdown.astro';
-
-const explainer = `
-An Astro website can go way beyond static pages - on the right platform.
-
-Netlify supports not only [Streaming SSR](https://docs.astro.build/en/guides/server-side-rendering/#html-streaming) and fast [Edge Middleware](https://docs.astro.build/en/guides/middleware/), but also [on-demand revalidation](https://www.netlify.com/blog/cache-tags-and-purge-api-on-netlify/) and [stale-while-revalidate](https://www.netlify.com/blog/swr-and-fine-grained-cache-control/). 
-Any page or data can be rebuilt only when needed, without site visitors ever getting a performance hit.
-`;
+const petActions = [
+    { id: 'feed', label: '喂食', icon: '🥕', help: '饱腹 +22，快乐 +4' },
+    { id: 'play', label: '玩耍', icon: '🧶', help: '快乐 +20，精力 -10' },
+    { id: 'nap', label: '小睡', icon: '🌙', help: '精力 +26，饱腹 -5' },
+    { id: 'clean', label: '清洁', icon: '🫧', help: '清洁 +24，快乐 +3' },
+];
 ---
 
-<Layout title="Welcome to Astro.">
-    <h1 class="mb-10">Netlify Platform Starter for Astro</h1>
-    <Markdown content={explainer} class="mb-10 text-lg" />
-    <p>
-        <a href="https://docs.netlify.com/frameworks/astro/" class="btn btn-lg sm:min-w-64">Read the Docs</a>
-    </p>
-</Layout>
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content="一个不依赖框架的纯 HTML、CSS 和 JavaScript 虚拟宠物应用。" />
+        <title>口袋虚拟宠物</title>
+        <style>
+            :root {
+                color-scheme: light;
+                --bg: #fff7ed;
+                --bg-deep: #fed7aa;
+                --card: rgba(255, 255, 255, 0.78);
+                --card-strong: #ffffff;
+                --ink: #312e2b;
+                --muted: #75675e;
+                --brand: #fb7185;
+                --brand-deep: #e11d48;
+                --accent: #38bdf8;
+                --good: #22c55e;
+                --warn: #f59e0b;
+                --bad: #ef4444;
+                --shadow: 0 24px 80px rgba(126, 66, 37, 0.22);
+                --radius: 28px;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                min-height: 100vh;
+                margin: 0;
+                font-family:
+                    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+                color: var(--ink);
+                background:
+                    radial-gradient(circle at 16% 18%, rgba(251, 113, 133, 0.32), transparent 28rem),
+                    radial-gradient(circle at 84% 14%, rgba(56, 189, 248, 0.34), transparent 24rem),
+                    linear-gradient(135deg, var(--bg), var(--bg-deep));
+            }
+
+            button,
+            input {
+                font: inherit;
+            }
+
+            button {
+                border: 0;
+            }
+
+            .sr-only {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                padding: 0;
+                margin: -1px;
+                overflow: hidden;
+                clip: rect(0, 0, 0, 0);
+                white-space: nowrap;
+                border: 0;
+            }
+
+            .page {
+                width: min(1120px, calc(100% - 32px));
+                margin: 0 auto;
+                padding: 32px 0;
+            }
+
+            .hero {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 380px;
+                gap: 24px;
+                align-items: stretch;
+            }
+
+            .panel {
+                border: 1px solid rgba(255, 255, 255, 0.58);
+                border-radius: var(--radius);
+                background: var(--card);
+                box-shadow: var(--shadow);
+                backdrop-filter: blur(18px);
+            }
+
+            .intro {
+                padding: clamp(24px, 5vw, 52px);
+                overflow: hidden;
+                position: relative;
+            }
+
+            .intro::after {
+                content: "";
+                position: absolute;
+                right: -90px;
+                bottom: -120px;
+                width: 260px;
+                height: 260px;
+                border-radius: 50%;
+                background: rgba(251, 113, 133, 0.16);
+            }
+
+            .eyebrow {
+                display: inline-flex;
+                gap: 8px;
+                align-items: center;
+                margin: 0 0 18px;
+                padding: 8px 12px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.72);
+                color: var(--brand-deep);
+                font-weight: 800;
+                letter-spacing: 0.04em;
+            }
+
+            h1 {
+                margin: 0;
+                max-width: 720px;
+                font-size: clamp(2.4rem, 7vw, 5.8rem);
+                line-height: 0.95;
+                letter-spacing: -0.08em;
+            }
+
+            .lead {
+                max-width: 620px;
+                margin: 24px 0 0;
+                color: var(--muted);
+                font-size: clamp(1rem, 2vw, 1.22rem);
+                line-height: 1.8;
+            }
+
+            .setup {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 12px;
+                margin-top: 32px;
+                position: relative;
+                z-index: 1;
+            }
+
+            .name-input {
+                flex: 1 1 220px;
+                min-width: 0;
+                padding: 15px 18px;
+                border: 2px solid transparent;
+                border-radius: 18px;
+                background: var(--card-strong);
+                color: var(--ink);
+                outline: none;
+                box-shadow: inset 0 0 0 1px rgba(49, 46, 43, 0.08);
+            }
+
+            .name-input:focus {
+                border-color: var(--brand);
+            }
+
+            .primary-button,
+            .action-button,
+            .ghost-button {
+                cursor: pointer;
+                transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+            }
+
+            .primary-button {
+                padding: 15px 22px;
+                border-radius: 18px;
+                background: linear-gradient(135deg, var(--brand), var(--brand-deep));
+                color: #fff;
+                font-weight: 900;
+                box-shadow: 0 14px 28px rgba(225, 29, 72, 0.24);
+            }
+
+            .primary-button:hover,
+            .action-button:hover,
+            .ghost-button:hover {
+                transform: translateY(-2px);
+            }
+
+            .pet-card {
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                min-height: 520px;
+                padding: 24px;
+            }
+
+            .pet-stage {
+                display: grid;
+                place-items: center;
+                min-height: 300px;
+                border-radius: 24px;
+                background:
+                    linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.72)),
+                    repeating-linear-gradient(45deg, transparent 0 16px, rgba(255, 255, 255, 0.28) 16px 32px);
+            }
+
+            .pet {
+                position: relative;
+                width: 184px;
+                height: 168px;
+                animation: bob 2.6s ease-in-out infinite;
+            }
+
+            .ear {
+                position: absolute;
+                top: 14px;
+                width: 52px;
+                height: 62px;
+                border-radius: 50% 50% 12px 12px;
+                background: #fb923c;
+                transform-origin: bottom center;
+            }
+
+            .ear.left {
+                left: 24px;
+                transform: rotate(-24deg);
+            }
+
+            .ear.right {
+                right: 24px;
+                transform: rotate(24deg);
+            }
+
+            .face {
+                position: absolute;
+                left: 50%;
+                bottom: 0;
+                width: 160px;
+                height: 132px;
+                border-radius: 48% 48% 44% 44%;
+                background: #fdba74;
+                transform: translateX(-50%);
+                box-shadow: inset 0 -12px 0 rgba(194, 65, 12, 0.08);
+            }
+
+            .eye {
+                position: absolute;
+                top: 50px;
+                width: 17px;
+                height: 17px;
+                border-radius: 50%;
+                background: #292524;
+                box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.34);
+            }
+
+            .eye.left { left: 42px; }
+            .eye.right { right: 42px; }
+
+            .snout {
+                position: absolute;
+                left: 50%;
+                top: 70px;
+                width: 56px;
+                height: 38px;
+                border-radius: 50%;
+                background: #ffedd5;
+                transform: translateX(-50%);
+            }
+
+            .nose {
+                position: absolute;
+                left: 50%;
+                top: 6px;
+                width: 18px;
+                height: 12px;
+                border-radius: 50%;
+                background: #292524;
+                transform: translateX(-50%);
+            }
+
+            .mouth {
+                position: absolute;
+                left: 50%;
+                top: 19px;
+                width: 28px;
+                height: 14px;
+                border-bottom: 3px solid #292524;
+                border-radius: 0 0 999px 999px;
+                transform: translateX(-50%);
+            }
+
+            .pet[data-mood="sad"] .mouth {
+                top: 27px;
+                border-top: 3px solid #292524;
+                border-bottom: 0;
+                border-radius: 999px 999px 0 0;
+            }
+
+            .pet[data-mood="tired"] {
+                animation-duration: 4s;
+                filter: saturate(0.78);
+            }
+
+            .pet[data-mood="happy"] .face::after {
+                content: "✦";
+                position: absolute;
+                right: 18px;
+                top: 14px;
+                color: #fff7ed;
+                font-size: 24px;
+            }
+
+            .pet-name {
+                margin: 18px 0 6px;
+                font-size: 1.8rem;
+                font-weight: 950;
+                text-align: center;
+            }
+
+            .pet-message {
+                min-height: 48px;
+                margin: 0;
+                color: var(--muted);
+                line-height: 1.6;
+                text-align: center;
+            }
+
+            .dashboard {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 24px;
+                margin-top: 24px;
+            }
+
+            .stats,
+            .actions,
+            .journal {
+                padding: 24px;
+            }
+
+            .section-title {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                margin: 0 0 18px;
+                font-size: 1.2rem;
+            }
+
+            .stat {
+                margin: 16px 0;
+            }
+
+            .stat-row {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 8px;
+                color: var(--muted);
+                font-weight: 800;
+            }
+
+            .meter {
+                height: 14px;
+                overflow: hidden;
+                border-radius: 999px;
+                background: rgba(49, 46, 43, 0.08);
+            }
+
+            .meter span {
+                display: block;
+                width: var(--value);
+                height: 100%;
+                border-radius: inherit;
+                background: linear-gradient(90deg, var(--accent), var(--good));
+                transition: width 280ms ease, background 280ms ease;
+            }
+
+            .meter span.low {
+                background: linear-gradient(90deg, var(--warn), var(--bad));
+            }
+
+            .action-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .action-button {
+                min-height: 106px;
+                padding: 18px;
+                border-radius: 22px;
+                background: var(--card-strong);
+                color: var(--ink);
+                text-align: left;
+                box-shadow: inset 0 0 0 1px rgba(49, 46, 43, 0.07);
+            }
+
+            .action-icon {
+                display: block;
+                margin-bottom: 10px;
+                font-size: 1.8rem;
+            }
+
+            .action-label {
+                display: block;
+                font-weight: 950;
+            }
+
+            .action-help {
+                display: block;
+                margin-top: 4px;
+                color: var(--muted);
+                font-size: 0.86rem;
+                line-height: 1.4;
+            }
+
+            .journal {
+                grid-column: 1 / -1;
+            }
+
+            .log {
+                display: grid;
+                gap: 10px;
+                min-height: 98px;
+                margin: 0;
+                padding: 0;
+                list-style: none;
+                color: var(--muted);
+            }
+
+            .log li {
+                padding: 12px 14px;
+                border-radius: 16px;
+                background: rgba(255, 255, 255, 0.6);
+            }
+
+            .ghost-button {
+                padding: 10px 14px;
+                border-radius: 999px;
+                background: rgba(49, 46, 43, 0.08);
+                color: var(--muted);
+                font-weight: 900;
+            }
+
+            @keyframes bob {
+                0%, 100% { transform: translateY(0) rotate(-1deg); }
+                50% { transform: translateY(-12px) rotate(1deg); }
+            }
+
+            @media (max-width: 880px) {
+                .hero,
+                .dashboard {
+                    grid-template-columns: 1fr;
+                }
+
+                .pet-card {
+                    min-height: auto;
+                }
+            }
+
+            @media (max-width: 540px) {
+                .page {
+                    width: min(100% - 20px, 1120px);
+                    padding: 10px 0;
+                }
+
+                .intro,
+                .pet-card,
+                .stats,
+                .actions,
+                .journal {
+                    padding: 18px;
+                }
+
+                .action-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main class="page">
+            <section class="hero" aria-labelledby="app-title">
+                <div class="panel intro">
+                    <p class="eyebrow">✨ 纯 HTML 版本</p>
+                    <h1 id="app-title">口袋虚拟宠物</h1>
+                    <p class="lead">
+                        只用一个页面里的 HTML、CSS 和原生 JavaScript 完成。给宠物取名、照顾它的饱腹、快乐、精力和清洁度，状态会自动保存在浏览器里。
+                    </p>
+                    <form class="setup" id="name-form">
+                        <label class="sr-only" for="pet-name-input">宠物名字</label>
+                        <input class="name-input" id="pet-name-input" maxlength="14" placeholder="给它取个名字，例如：糯米" />
+                        <button class="primary-button" type="submit">保存名字</button>
+                    </form>
+                </div>
+
+                <aside class="panel pet-card" aria-live="polite">
+                    <div class="pet-stage">
+                        <div class="pet" id="pet" data-mood="happy" aria-label="虚拟宠物插画" role="img">
+                            <span class="ear left"></span>
+                            <span class="ear right"></span>
+                            <span class="face">
+                                <span class="eye left"></span>
+                                <span class="eye right"></span>
+                                <span class="snout">
+                                    <span class="nose"></span>
+                                    <span class="mouth"></span>
+                                </span>
+                            </span>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="pet-name" id="pet-name">糯米</p>
+                        <p class="pet-message" id="pet-message">今天也想和你一起冒险！</p>
+                    </div>
+                </aside>
+            </section>
+
+            <section class="dashboard" aria-label="宠物照顾面板">
+                <div class="panel stats">
+                    <h2 class="section-title">状态指数 <button class="ghost-button" id="reset-button" type="button">重置</button></h2>
+                    <div id="stats-list"></div>
+                </div>
+
+                <div class="panel actions">
+                    <h2 class="section-title">互动动作</h2>
+                    <div class="action-grid">
+                        {petActions.map((action) => (
+                            <button class="action-button" type="button" data-action={action.id}>
+                                <span class="action-icon" aria-hidden="true">{action.icon}</span>
+                                <span class="action-label">{action.label}</span>
+                                <span class="action-help">{action.help}</span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                <div class="panel journal">
+                    <h2 class="section-title">照顾日记</h2>
+                    <ul class="log" id="log-list"></ul>
+                </div>
+            </section>
+        </main>
+
+        <script>
+            const STORAGE_KEY = 'plain-html-virtual-pet';
+            const statsMeta = {
+                hunger: { label: '饱腹', emoji: '🥕' },
+                happy: { label: '快乐', emoji: '💖' },
+                energy: { label: '精力', emoji: '⚡' },
+                clean: { label: '清洁', emoji: '🫧' },
+            };
+            const defaultPet = {
+                name: '糯米',
+                hunger: 78,
+                happy: 82,
+                energy: 72,
+                clean: 76,
+                updatedAt: Date.now(),
+                logs: ['欢迎糯米入住你的浏览器小窝。'],
+            };
+            const clamp = (value) => Math.max(0, Math.min(100, Math.round(value)));
+            const getSavedPet = () => {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (!saved) return { ...defaultPet };
+
+                try {
+                    return { ...defaultPet, ...JSON.parse(saved) };
+                } catch {
+                    return { ...defaultPet };
+                }
+            };
+
+            let petState = applyTimeDecay(getSavedPet());
+
+            const pet = document.querySelector('#pet');
+            const petName = document.querySelector('#pet-name');
+            const petMessage = document.querySelector('#pet-message');
+            const statsList = document.querySelector('#stats-list');
+            const logList = document.querySelector('#log-list');
+            const nameForm = document.querySelector('#name-form');
+            const nameInput = document.querySelector('#pet-name-input');
+            const resetButton = document.querySelector('#reset-button');
+
+            function applyTimeDecay(state) {
+                const minutesAway = Math.min(240, Math.max(0, (Date.now() - Number(state.updatedAt || Date.now())) / 60000));
+                const decay = Math.floor(minutesAway / 4);
+                return {
+                    ...state,
+                    hunger: clamp(state.hunger - decay),
+                    happy: clamp(state.happy - Math.floor(decay * 0.8)),
+                    energy: clamp(state.energy - Math.floor(decay * 0.5)),
+                    clean: clamp(state.clean - Math.floor(decay * 0.7)),
+                    updatedAt: Date.now(),
+                };
+            }
+
+            function save() {
+                petState.updatedAt = Date.now();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(petState));
+            }
+
+            function addLog(message) {
+                const now = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(new Date());
+                petState.logs = [`${now} · ${message}`, ...petState.logs].slice(0, 4);
+            }
+
+            function getMood() {
+                const average = (petState.hunger + petState.happy + petState.energy + petState.clean) / 4;
+                if (petState.energy < 28) return 'tired';
+                if (average < 38) return 'sad';
+                return average > 76 ? 'happy' : 'calm';
+            }
+
+            function getMessage(mood) {
+                if (mood === 'sad') return `${petState.name} 需要更多照顾，先选一个最低的状态补起来吧。`;
+                if (mood === 'tired') return `${petState.name} 有点困，安静小睡会恢复精神。`;
+                if (mood === 'happy') return `${petState.name} 正在摇尾巴，今天被照顾得超开心！`;
+                return `${petState.name} 状态稳定，适合继续陪它玩一会儿。`;
+            }
+
+            function render() {
+                const mood = getMood();
+                pet.dataset.mood = mood;
+                petName.textContent = petState.name;
+                petMessage.textContent = getMessage(mood);
+                nameInput.value = petState.name;
+
+                statsList.innerHTML = Object.entries(statsMeta).map(([key, meta]) => {
+                    const value = clamp(petState[key]);
+                    const lowClass = value < 36 ? 'low' : '';
+                    return `
+                        <div class="stat">
+                            <div class="stat-row"><span>${meta.emoji} ${meta.label}</span><span>${value}%</span></div>
+                            <div class="meter" aria-label="${meta.label} ${value}%"><span class="${lowClass}" style="--value: ${value}%"></span></div>
+                        </div>
+                    `;
+                }).join('');
+
+                logList.innerHTML = petState.logs.map((entry) => `<li>${entry}</li>`).join('');
+                save();
+            }
+
+            function updateStats(changes, message) {
+                Object.entries(changes).forEach(([key, value]) => {
+                    petState[key] = clamp(petState[key] + value);
+                });
+                addLog(message);
+                render();
+            }
+
+            document.querySelectorAll('[data-action]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const action = button.dataset.action;
+                    if (action === 'feed') updateStats({ hunger: 22, happy: 4, clean: -4 }, `${petState.name} 吃掉了脆脆胡萝卜。`);
+                    if (action === 'play') updateStats({ happy: 20, energy: -10, hunger: -6 }, `${petState.name} 追着毛线球跑了三圈。`);
+                    if (action === 'nap') updateStats({ energy: 26, hunger: -5, happy: 2 }, `${petState.name} 做了一个软绵绵的梦。`);
+                    if (action === 'clean') updateStats({ clean: 24, happy: 3, energy: -3 }, `${petState.name} 洗完澡变得香喷喷。`);
+                });
+            });
+
+            nameForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const newName = nameInput.value.trim().slice(0, 14);
+                if (!newName) return;
+                petState.name = newName;
+                addLog(`你给宠物取名为「${newName}」。`);
+                render();
+            });
+
+            resetButton.addEventListener('click', () => {
+                petState = { ...defaultPet, updatedAt: Date.now(), logs: ['宠物小窝已重置，新的照顾日记开始啦。'] };
+                render();
+            });
+
+            setInterval(() => {
+                petState.hunger = clamp(petState.hunger - 1);
+                petState.happy = clamp(petState.happy - 1);
+                petState.clean = clamp(petState.clean - 1);
+                render();
+            }, 45000);
+
+            render();
+        </script>
+    </body>
+</html>
